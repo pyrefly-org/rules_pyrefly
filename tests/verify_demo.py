@@ -31,6 +31,7 @@ RULES_PYTHON_IMPORT_ALL_FLAG = (
 )
 
 GREEN_TARGETS = [
+    "//:custom_hint_checked",
     "//:demo_app",
     "//:demo_test",
     "//:generated_lib",
@@ -44,6 +45,7 @@ GREEN_TARGETS = [
 ]
 
 EXPECTED_DEFAULT_INPUTS = [
+    "custom_hint_checked.pyrefly-input.json",
     "demo_app.pyrefly-input.json",
     "demo_test.pyrefly-input.json",
     "generated_lib.pyrefly-input.json",
@@ -55,6 +57,7 @@ EXPECTED_DEFAULT_INPUTS = [
 ]
 
 EXPECTED_DEFAULT_DIAGNOSTICS = [
+    "custom_hint_checked.pyrefly-diagnostics.json",
     "demo_app.pyrefly-diagnostics.json",
     "demo_test.pyrefly-diagnostics.json",
     "generated_lib.pyrefly-diagnostics.json",

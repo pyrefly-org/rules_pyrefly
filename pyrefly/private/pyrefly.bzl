@@ -22,14 +22,64 @@ _PYREFLY_TOOLCHAIN_TYPE = Label("//pyrefly:toolchain_type")
 _COLORS = ["auto", "always", "never"]
 _MIN_SEVERITIES = ["ignore", "info", "warn", "error"]
 
-PyreflyHintInfo = provider(
+def _validate_error_severities(error_severities):
+    if error_severities == None:
+        return {}
+    if type(error_severities) != "dict":
+        fail("error_severities must be a dict")
+    for error_kind, severity in error_severities.items():
+        if type(error_kind) != "string":
+            fail("error_severities keys must be strings")
+        if severity not in _MIN_SEVERITIES:
+            fail(
+                "error_severities[{}] must be one of {}".format(
+                    repr(error_kind),
+                    _MIN_SEVERITIES,
+                ),
+            )
+    return error_severities
+
+def _pyrefly_hint_info_init(
+        *,
+        error_severities = None,
+        min_severity = None,
+        preset = None,
+        suppress = False):
+    error_severities = _validate_error_severities(error_severities)
+
+    if min_severity == "":
+        min_severity = None
+    elif min_severity != None and min_severity not in _MIN_SEVERITIES:
+        fail("min_severity must be empty or one of {}".format(_MIN_SEVERITIES))
+
+    if preset == "":
+        preset = None
+    elif preset != None and type(preset) != "string":
+        fail("preset must be a string or None")
+
+    if type(suppress) != "bool":
+        fail("suppress must be a bool")
+    if suppress and (error_severities or min_severity != None or preset != None):
+        fail(
+            "suppress cannot be combined with error_severities, min_severity, or preset",
+        )
+
+    return {
+        "error_severities": error_severities,
+        "min_severity": min_severity,
+        "preset": preset,
+        "suppress": suppress,
+    }
+
+PyreflyHintInfo, _new_pyrefly_hint_info = provider(
     doc = "Target-local Pyrefly policy supplied through aspect_hints.",
     fields = {
         "error_severities": "Per-error-kind severity overrides.",
         "min_severity": "Minimum reported severity, or None to inherit.",
         "preset": "Pyrefly preset, or None to inherit.",
-        "suppress": "Whether Pyrefly checking is suppressed for the target.",
+        "suppress": "Whether checking is suppressed; mutually exclusive with configuration fields.",
     },
+    init = _pyrefly_hint_info_init,
 )
 
 def _as_json_null_if_empty(value):
@@ -297,11 +347,11 @@ def _pyrefly_impl(target, ctx):
     if target.label.workspace_root != "":
         return []
 
+    hint = _target_hint(target, ctx)
     rule_tags = _rule_tags(ctx)
     if _has_any(ctx.attr._suppression_tags, rule_tags):
         return []
 
-    hint = _target_hint(target, ctx)
     if hint and hint.suppress:
         return []
     if not hint and not _opt_in(ctx.attr._opt_in_tags, rule_tags):
@@ -350,22 +400,10 @@ def _pyrefly_cli_attr(pyrefly_cli):
     )
 
 def _pyrefly_hint_impl(ctx):
-    min_severity = ctx.attr.min_severity
-    if min_severity and min_severity not in _MIN_SEVERITIES:
-        fail("min_severity must be empty or one of {}".format(_MIN_SEVERITIES))
-    for error_kind, severity in ctx.attr.error_severities.items():
-        if severity not in _MIN_SEVERITIES:
-            fail(
-                "error_severities[{}] must be one of {}".format(
-                    repr(error_kind),
-                    _MIN_SEVERITIES,
-                ),
-            )
-
     return [PyreflyHintInfo(
         error_severities = ctx.attr.error_severities,
-        min_severity = min_severity or None,
-        preset = ctx.attr.preset or None,
+        min_severity = ctx.attr.min_severity,
+        preset = ctx.attr.preset,
         suppress = ctx.attr.suppress,
     )]
 
@@ -383,7 +421,7 @@ pyrefly_hint = rule(
         ),
         "suppress": attr.bool(
             default = False,
-            doc = "Suppress Pyrefly checking instead of opting the target in.",
+            doc = "Suppress checking; cannot be combined with the configuration attributes.",
         ),
     },
     doc = "Define target-local Pyrefly policy for use in aspect_hints.",
@@ -418,6 +456,7 @@ def pyrefly(
     """
     suppression_tags = ["no-pyrefly"] if suppression_tags == None else suppression_tags
     opt_in_tags = [] if opt_in_tags == None else opt_in_tags
+    error_severities = _validate_error_severities(error_severities)
     if color not in _COLORS:
         fail("color must be one of {}".format(_COLORS))
     if min_severity not in _MIN_SEVERITIES:
@@ -427,7 +466,7 @@ def pyrefly(
 
     attrs = {
         "_color": attr.string(default = color),
-        "_error_severities": attr.string_dict(default = error_severities or {}),
+        "_error_severities": attr.string_dict(default = error_severities),
         "_linux_constraint": attr.label(default = Label("@platforms//os:linux")),
         "_macos_constraint": attr.label(default = Label("@platforms//os:macos")),
         "_min_severity": attr.string(default = min_severity),

@@ -180,11 +180,13 @@ escape hatch.
 
 ## Public Shape
 
-Users configure `rules_pyrefly` in two places:
+Users configure `rules_pyrefly` in three places:
 
 - A Bzlmod extension tag selects the Pyrefly binary version and optional release
   asset checksums.
 - An aspect factory configures the checking policy for a build.
+- Target-local `aspect_hints` opt targets in, suppress them, or override preset
+  and severity settings.
 
 The aspect factory exposes only Bazel-relevant knobs:
 

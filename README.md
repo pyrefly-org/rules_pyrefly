@@ -117,10 +117,12 @@ py_library(
 )
 ```
 
-A matching hint opts the target in even when the aspect has nonempty
-`opt_in_tags`. Set `suppress = True` on the hint to suppress the target instead.
-The hint's nonempty `preset` and `min_severity` replace the aspect defaults, and
-its `error_severities` entries are merged over the aspect-level map.
+Unless an entry from the configured `suppression_tags` is present, a matching
+hint opts the target in even when the aspect has nonempty `opt_in_tags`. Set
+`suppress = True` on the hint to suppress the target instead. The hint's
+nonempty `preset` and `min_severity` replace the aspect defaults, and its
+`error_severities` entries are merged over the aspect-level map. A suppressing
+hint cannot also set `preset`, `min_severity`, or `error_severities`.
 
 Because `aspect_hints` is configurable, selection can depend on the target
 configuration:

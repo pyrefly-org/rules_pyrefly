@@ -20,23 +20,25 @@ needs in a stable shape.
 
 The aspect traverses `deps` and uses `required_providers = [PyInfo]` so Bazel
 does not invoke it on non-Python targets. A target is checked only when it is in
-the root workspace, it passes the configured tag policy, and it owns at least
-one direct Python source or stub after helper paths such as `/_virtual_imports/`
-are filtered out.
-
-Tag policy remains simple: `suppression_tags` wins first, then target-local
-Pyrefly hints are considered, and finally `opt_in_tags` is checked. A matching
-hint with `suppress = True` suppresses checking. Any other matching hint opts the
-target in, including when the target has none of the configured opt-in tags.
-With no opt-in tags or hints, all otherwise eligible Python targets are checked.
-The initial tag-policy structure was adapted from
-[rules_mypy](https://github.com/bazel-contrib/rules_mypy).
+the root workspace, it passes the configured selection policy, and it owns at
+least one direct Python source or stub after helper paths such as
+`/_virtual_imports/` are filtered out.
 
 The aspect reads `PyreflyHintInfo` providers from the visited target's
 `aspect_hints`. It ignores hints that do not provide `PyreflyHintInfo` and fails
 when a target attaches more than one matching hint, avoiding order-dependent
-configuration. A hint's nonempty preset and minimum severity override the
-aspect defaults. Per-error severity entries merge over the aspect-level map.
+configuration. For targets in the root workspace, this validation happens
+before the suppression and opt-in policy is applied. External-repository
+targets are skipped without validating their hints.
+
+After validation, `suppression_tags` wins first. A matching hint with
+`suppress = True` also suppresses checking. Any other matching hint opts the
+target in, including when it has none of the configured `opt_in_tags`. With no
+opt-in tags or hints, all otherwise eligible Python targets are checked. A
+hint's nonempty preset and minimum severity override the aspect defaults, and
+its per-error severity entries merge over the aspect-level map. The initial tag
+policy was adapted from
+[rules_mypy](https://github.com/bazel-contrib/rules_mypy).
 
 The check roots are the target-owned files from
 `PyInfo.direct_original_sources` and `PyInfo.direct_pyi_files`. Dependency-owned

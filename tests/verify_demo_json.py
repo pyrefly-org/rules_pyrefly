@@ -92,6 +92,16 @@ def assert_workspace_roots(data: dict, name: str) -> None:
 
 
 def check_default(bazel_bin: Path, expected_import_all: bool) -> None:
+    custom_hint = read_json(bazel_bin, "custom_hint_checked.pyrefly-input.json")
+    check_common_shape(custom_hint, "custom_hint_checked", expected_import_all)
+    assert_workspace_roots(custom_hint, "custom_hint_checked")
+    assert_equal(custom_hint["config"]["preset"], None, "custom hint preset")
+    assert_equal(
+        custom_hint["config"]["error_severities"],
+        {"bad-return": "warn"},
+        "custom hint inherited error severities",
+    )
+
     hello = read_json(bazel_bin, "hello.pyrefly-input.json")
     check_common_shape(hello, "hello", expected_import_all)
     assert_workspace_roots(hello, "hello")
@@ -148,7 +158,7 @@ def check_default(bazel_bin: Path, expected_import_all: bool) -> None:
     assert_equal(hint_configured["config"]["preset"], "strict", "hint preset")
     assert_equal(
         hint_configured["config"]["error_severities"],
-        {"global-error": "warn", "hint-error": "info"},
+        {"bad-return": "warn", "missing-attribute": "info"},
         "hint error severities",
     )
 
