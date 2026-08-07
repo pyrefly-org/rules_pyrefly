@@ -24,16 +24,20 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_ROOT = REPO_ROOT / "examples" / "demo"
 BAZEL = os.environ.get("BAZEL", "bazel")
 ASPECT = "--aspects=//:aspects_test.bzl%pyrefly_aspect"
+OPT_IN_ASPECT = "--aspects=//:aspects_test.bzl%pyrefly_opt_in_aspect"
 RULES_PYTHON_IMPORT_ALL_FLAG = (
     "--@rules_python//python/config_settings:"
     "experimental_python_import_all_repositories"
 )
 
 GREEN_TARGETS = [
+    "//:custom_hint_checked",
     "//:demo_app",
     "//:demo_test",
     "//:generated_lib",
     "//:hello",
+    "//:hint_configured",
+    "//:hint_suppressed",
     "//:suppressed",
     "//:uses_generated",
     "//:with_imports",
@@ -41,20 +45,24 @@ GREEN_TARGETS = [
 ]
 
 EXPECTED_DEFAULT_INPUTS = [
+    "custom_hint_checked.pyrefly-input.json",
     "demo_app.pyrefly-input.json",
     "demo_test.pyrefly-input.json",
     "generated_lib.pyrefly-input.json",
     "hello.pyrefly-input.json",
+    "hint_configured.pyrefly-input.json",
     "uses_generated.pyrefly-input.json",
     "with_imports.pyrefly-input.json",
     "with_stub.pyrefly-input.json",
 ]
 
 EXPECTED_DEFAULT_DIAGNOSTICS = [
+    "custom_hint_checked.pyrefly-diagnostics.json",
     "demo_app.pyrefly-diagnostics.json",
     "demo_test.pyrefly-diagnostics.json",
     "generated_lib.pyrefly-diagnostics.json",
     "hello.pyrefly-diagnostics.json",
+    "hint_configured.pyrefly-diagnostics.json",
     "uses_generated.pyrefly-diagnostics.json",
     "with_imports.pyrefly-diagnostics.json",
     "with_stub.pyrefly-diagnostics.json",
@@ -111,6 +119,23 @@ def assert_outputs(actual: list[str], expected: list[str]) -> None:
         raise AssertionError(f"expected outputs {expected!r}, got {actual!r}")
 
 
+def cquery_target_outputs(
+    target: str,
+    aspect: str,
+    *build_options: str,
+) -> list[str]:
+    result = run_bazel(
+        "cquery",
+        "--output=files",
+        aspect,
+        "--output_groups=+pyrefly_input",
+        *build_options,
+        target,
+        capture_output=True,
+    )
+    return [line.strip().replace("\\", "/") for line in result.stdout.splitlines()]
+
+
 def parse_bazel_major_version(output: str) -> int:
     for line in reversed(output.splitlines()):
         if line.startswith("bazel "):
@@ -149,6 +174,31 @@ def main() -> None:
         EXPECTED_DEFAULT_INPUTS,
     )
     verify_demo_json.check_default(bazel_bin(), expected_import_all=True)
+
+    conditional_outputs = cquery_target_outputs(
+        "//:conditionally_checked",
+        OPT_IN_ASPECT,
+    )
+    if any(
+        path.endswith("conditionally_checked.pyrefly-input.json")
+        for path in conditional_outputs
+    ):
+        raise AssertionError(
+            "expected the conditional hint target not to be checked by default"
+        )
+
+    conditional_outputs = cquery_target_outputs(
+        "//:conditionally_checked",
+        OPT_IN_ASPECT,
+        "--define=pyrefly_hint=enabled",
+    )
+    if not any(
+        path.endswith("conditionally_checked.pyrefly-input.json")
+        for path in conditional_outputs
+    ):
+        raise AssertionError(
+            "expected the selected aspect hint to opt the target in"
+        )
 
     run_bazel(
         "build",

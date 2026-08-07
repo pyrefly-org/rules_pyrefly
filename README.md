@@ -92,6 +92,56 @@ pyrefly_aspect = pyrefly(
 )
 ```
 
+### Target-local configuration
+
+Use `pyrefly_hint` in a target's `aspect_hints` to opt that target in or give it
+target-local configuration:
+
+```starlark
+load(
+    "@rules_pyrefly//pyrefly:pyrefly.bzl",
+    "pyrefly_hint",
+)
+
+pyrefly_hint(
+    name = "strict_pyrefly",
+    error_severities = {"bad-assignment": "error"},
+    min_severity = "warn",
+    preset = "strict",
+)
+
+py_library(
+    name = "library",
+    srcs = ["library.py"],
+    aspect_hints = [":strict_pyrefly"],
+)
+```
+
+Unless an entry from the configured `suppression_tags` is present, a matching
+hint opts the target in even when the aspect has nonempty `opt_in_tags`. Set
+`suppress = True` on the hint to suppress the target instead. The hint's
+nonempty `preset` and `min_severity` replace the aspect defaults, and its
+`error_severities` entries are merged over the aspect-level map. A suppressing
+hint cannot also set `preset`, `min_severity`, or `error_severities`.
+
+Because `aspect_hints` is configurable, selection can depend on the target
+configuration:
+
+```starlark
+py_library(
+    name = "library",
+    srcs = ["library.py"],
+    aspect_hints = select({
+        "//tools:enable_pyrefly": [":strict_pyrefly"],
+        "//conditions:default": [],
+    }),
+)
+```
+
+Attach at most one hint providing `PyreflyHintInfo` to a target. Other aspect
+hints are ignored. Advanced integrations may load `PyreflyHintInfo` directly
+and return it from a custom lightweight hint rule.
+
 Use `pyrefly_cli` when testing a local or otherwise preinstalled Pyrefly binary:
 
 ```starlark

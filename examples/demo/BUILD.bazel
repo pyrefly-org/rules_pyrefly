@@ -12,10 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-load(":generated_file.bzl", "generated_python_file")
+load("@rules_pyrefly//pyrefly:pyrefly.bzl", "pyrefly_hint")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
+load(":generated_file.bzl", "generated_python_file")
+load(":hint_test.bzl", "partial_pyrefly_hint")
 
 py_library(
     name = "hello",
@@ -27,6 +29,58 @@ py_library(
     name = "suppressed",
     srcs = ["suppressed.py"],
     tags = ["no-pyrefly"],
+)
+
+pyrefly_hint(
+    name = "suppression_hint",
+    suppress = True,
+)
+
+py_library(
+    name = "hint_suppressed",
+    srcs = ["hint_suppressed.py"],
+    aspect_hints = [":suppression_hint"],
+)
+
+pyrefly_hint(
+    name = "configured_hint",
+    error_severities = {"missing-attribute": "info"},
+    min_severity = "warn",
+    preset = "strict",
+)
+
+py_library(
+    name = "hint_configured",
+    srcs = ["hint_configured.py"],
+    aspect_hints = [":configured_hint"],
+)
+
+partial_pyrefly_hint(
+    name = "partial_custom_hint",
+)
+
+py_library(
+    name = "custom_hint_checked",
+    srcs = ["custom_hint_checked.py"],
+    aspect_hints = [":partial_custom_hint"],
+)
+
+config_setting(
+    name = "enable_conditional_hint",
+    define_values = {"pyrefly_hint": "enabled"},
+)
+
+pyrefly_hint(
+    name = "conditional_hint",
+)
+
+py_library(
+    name = "conditionally_checked",
+    srcs = ["conditionally_checked.py"],
+    aspect_hints = select({
+        ":enable_conditional_hint": [":conditional_hint"],
+        "//conditions:default": [],
+    }),
 )
 
 py_library(
