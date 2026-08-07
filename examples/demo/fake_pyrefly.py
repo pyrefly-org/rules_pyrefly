@@ -33,13 +33,18 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    if args.min_severity != "error":
+    data = json.loads(args.input.read_text(encoding="utf-8"))
+    target_name = data["target"]["name"]
+    expected_min_severity = (
+        "warn" if target_name == "hint_configured" else "error"
+    )
+    if args.min_severity != expected_min_severity:
         raise ValueError(
-            f"expected --min-severity error, got {args.min_severity!r}"
+            "expected --min-severity "
+            f"{expected_min_severity}, got {args.min_severity!r}"
         )
 
-    data = json.loads(args.input.read_text(encoding="utf-8"))
-    if data["target"]["name"] == "type_error":
+    if target_name == "type_error":
         print(
             "type_error.py:1:14 Incompatible assignment [bad-assignment]",
             file=sys.stderr,

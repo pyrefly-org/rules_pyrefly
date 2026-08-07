@@ -14,6 +14,13 @@
 
 """Public API for the Pyrefly Bazel rules."""
 
-load("//pyrefly/private:pyrefly.bzl", _pyrefly = "pyrefly")
+load(
+    "//pyrefly/private:pyrefly.bzl",
+    _PyreflyHintInfo = "PyreflyHintInfo",
+    _pyrefly = "pyrefly",
+    _pyrefly_hint = "pyrefly_hint",
+)
 
+PyreflyHintInfo = _PyreflyHintInfo
 pyrefly = _pyrefly
+pyrefly_hint = _pyrefly_hint

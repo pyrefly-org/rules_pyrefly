@@ -142,7 +142,18 @@ def check_default(bazel_bin: Path, expected_import_all: bool) -> None:
     assert_equal(demo_test["search_path"]["main_file"], "demo_test.py", "demo_test main")
     assert_equal(demo_test["search_path"]["main_file_directory"], "", "demo_test main dir")
 
+    hint_configured = read_json(bazel_bin, "hint_configured.pyrefly-input.json")
+    check_common_shape(hint_configured, "hint_configured", expected_import_all)
+    assert_workspace_roots(hint_configured, "hint_configured")
+    assert_equal(hint_configured["config"]["preset"], "strict", "hint preset")
+    assert_equal(
+        hint_configured["config"]["error_severities"],
+        {"global-error": "warn", "hint-error": "info"},
+        "hint error severities",
+    )
+
     assert_absent(bazel_bin, "suppressed.pyrefly-input.json")
+    assert_absent(bazel_bin, "hint_suppressed.pyrefly-input.json")
 
 
 def check_external_import_all(bazel_bin: Path, expected_import_all: bool) -> None:

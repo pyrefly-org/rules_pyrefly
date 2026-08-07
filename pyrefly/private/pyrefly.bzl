@@ -22,6 +22,16 @@ _PYREFLY_TOOLCHAIN_TYPE = Label("//pyrefly:toolchain_type")
 _COLORS = ["auto", "always", "never"]
 _MIN_SEVERITIES = ["ignore", "info", "warn", "error"]
 
+PyreflyHintInfo = provider(
+    doc = "Target-local Pyrefly policy supplied through aspect_hints.",
+    fields = {
+        "error_severities": "Per-error-kind severity overrides.",
+        "min_severity": "Minimum reported severity, or None to inherit.",
+        "preset": "Pyrefly preset, or None to inherit.",
+        "suppress": "Whether Pyrefly checking is suppressed for the target.",
+    },
+)
+
 def _as_json_null_if_empty(value):
     return None if value == "" else value
 
@@ -211,16 +221,19 @@ def _infer_system_platform(ctx):
         "Pass pyrefly(system_platform = ...).",
     )
 
-def _config_info(ctx):
-    error_severities = ctx.attr._error_severities
+def _config_info(ctx, hint):
+    error_severities = dict(ctx.attr._error_severities)
+    if hint:
+        error_severities.update(hint.error_severities)
+    preset = hint.preset if hint and hint.preset != None else _as_json_null_if_empty(ctx.attr._preset)
     return {
         "error_severities": error_severities if error_severities else None,
-        "preset": _as_json_null_if_empty(ctx.attr._preset),
+        "preset": preset,
         "python_version": _infer_python_version(ctx),
         "system_platform": _infer_system_platform(ctx),
     }
 
-def _bazel_check_input(target, ctx):
+def _bazel_check_input(target, ctx, hint):
     py_info = target[PyInfo]
     direct_sources = _direct_sources(target)
     direct_stubs = _direct_stubs(target)
@@ -231,7 +244,7 @@ def _bazel_check_input(target, ctx):
             "sources": _short_paths(direct_sources),
             "stubs": _short_paths(direct_stubs),
         },
-        "config": _config_info(ctx),
+        "config": _config_info(ctx, hint),
         "path_overlays": _path_overlays(transitive_files),
         "search_path": _search_path_info(target, ctx, direct_sources, transitive_files),
         "target": _target_info(target, ctx),
@@ -255,6 +268,31 @@ def _resolve_pyrefly_executable(ctx):
         "pyrefly_toolchain for @rules_pyrefly//pyrefly:toolchain_type.",
     )
 
+def _target_hint(target, ctx):
+    if not hasattr(ctx.rule.attr, "aspect_hints"):
+        return None
+
+    hints = []
+    hint_labels = []
+    for hint_target in ctx.rule.attr.aspect_hints:
+        if PyreflyHintInfo in hint_target:
+            hints.append(hint_target[PyreflyHintInfo])
+            hint_labels.append(str(hint_target.label))
+
+    if len(hints) > 1:
+        fail(
+            "{} has multiple Pyrefly aspect hints: {}. Attach at most one hint.".format(
+                target.label,
+                ", ".join(hint_labels),
+            ),
+        )
+    return hints[0] if hints else None
+
+def _min_severity(ctx, hint):
+    if hint and hint.min_severity != None:
+        return hint.min_severity
+    return ctx.attr._min_severity
+
 def _pyrefly_impl(target, ctx):
     if target.label.workspace_root != "":
         return []
@@ -262,7 +300,11 @@ def _pyrefly_impl(target, ctx):
     rule_tags = _rule_tags(ctx)
     if _has_any(ctx.attr._suppression_tags, rule_tags):
         return []
-    if not _opt_in(ctx.attr._opt_in_tags, rule_tags):
+
+    hint = _target_hint(target, ctx)
+    if hint and hint.suppress:
+        return []
+    if not hint and not _opt_in(ctx.attr._opt_in_tags, rule_tags):
         return []
 
     if not _direct_sources(target) and not _direct_stubs(target):
@@ -271,7 +313,7 @@ def _pyrefly_impl(target, ctx):
     input_json = ctx.actions.declare_file(ctx.rule.attr.name + ".pyrefly-input.json")
     ctx.actions.write(
         output = input_json,
-        content = json.encode_indent(_bazel_check_input(target, ctx)) + "\n",
+        content = json.encode_indent(_bazel_check_input(target, ctx, hint)) + "\n",
     )
 
     diagnostics_json = ctx.actions.declare_file(ctx.rule.attr.name + ".pyrefly-diagnostics.json")
@@ -282,7 +324,7 @@ def _pyrefly_impl(target, ctx):
     args.add("--output")
     args.add(diagnostics_json)
     args.add("--min-severity")
-    args.add(ctx.attr._min_severity)
+    args.add(_min_severity(ctx, hint))
     args.add(input_json)
 
     ctx.actions.run(
@@ -306,6 +348,47 @@ def _pyrefly_cli_attr(pyrefly_cli):
         default = pyrefly_cli,
         executable = True,
     )
+
+def _pyrefly_hint_impl(ctx):
+    min_severity = ctx.attr.min_severity
+    if min_severity and min_severity not in _MIN_SEVERITIES:
+        fail("min_severity must be empty or one of {}".format(_MIN_SEVERITIES))
+    for error_kind, severity in ctx.attr.error_severities.items():
+        if severity not in _MIN_SEVERITIES:
+            fail(
+                "error_severities[{}] must be one of {}".format(
+                    repr(error_kind),
+                    _MIN_SEVERITIES,
+                ),
+            )
+
+    return [PyreflyHintInfo(
+        error_severities = ctx.attr.error_severities,
+        min_severity = min_severity or None,
+        preset = ctx.attr.preset or None,
+        suppress = ctx.attr.suppress,
+    )]
+
+pyrefly_hint = rule(
+    implementation = _pyrefly_hint_impl,
+    attrs = {
+        "error_severities": attr.string_dict(
+            doc = "Per-error-kind severity overrides merged over the aspect defaults.",
+        ),
+        "min_severity": attr.string(
+            doc = "Minimum reported severity, or empty to inherit from the aspect.",
+        ),
+        "preset": attr.string(
+            doc = "Pyrefly preset, or empty to inherit from the aspect.",
+        ),
+        "suppress": attr.bool(
+            default = False,
+            doc = "Suppress Pyrefly checking instead of opting the target in.",
+        ),
+    },
+    doc = "Define target-local Pyrefly policy for use in aspect_hints.",
+    provides = [PyreflyHintInfo],
+)
 
 def pyrefly(
         pyrefly_cli = None,

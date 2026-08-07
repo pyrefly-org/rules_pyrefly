@@ -17,5 +17,11 @@
 load("@rules_pyrefly//pyrefly:pyrefly.bzl", "pyrefly")
 
 pyrefly_aspect = pyrefly(
+    error_severities = {"global-error": "warn"},
+    pyrefly_cli = Label("//:fake_pyrefly"),
+)
+
+pyrefly_opt_in_aspect = pyrefly(
+    opt_in_tags = ["pyrefly"],
     pyrefly_cli = Label("//:fake_pyrefly"),
 )

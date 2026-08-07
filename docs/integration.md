@@ -24,10 +24,19 @@ the root workspace, it passes the configured tag policy, and it owns at least
 one direct Python source or stub after helper paths such as `/_virtual_imports/`
 are filtered out.
 
-Tag policy is intentionally simple: `suppression_tags` wins first, then
-`opt_in_tags` is checked. With no opt-in tags, all otherwise eligible Python
-targets are checked. The tag policy and initial target-selection structure were
-adapted from [rules_mypy](https://github.com/bazel-contrib/rules_mypy).
+Tag policy remains simple: `suppression_tags` wins first, then target-local
+Pyrefly hints are considered, and finally `opt_in_tags` is checked. A matching
+hint with `suppress = True` suppresses checking. Any other matching hint opts the
+target in, including when the target has none of the configured opt-in tags.
+With no opt-in tags or hints, all otherwise eligible Python targets are checked.
+The initial tag-policy structure was adapted from
+[rules_mypy](https://github.com/bazel-contrib/rules_mypy).
+
+The aspect reads `PyreflyHintInfo` providers from the visited target's
+`aspect_hints`. It ignores hints that do not provide `PyreflyHintInfo` and fails
+when a target attaches more than one matching hint, avoiding order-dependent
+configuration. A hint's nonempty preset and minimum severity override the
+aspect defaults. Per-error severity entries merge over the aspect-level map.
 
 The check roots are the target-owned files from
 `PyInfo.direct_original_sources` and `PyInfo.direct_pyi_files`. Dependency-owned
@@ -73,7 +82,7 @@ The top-level sections are:
 - `path_overlays`: sparse file facts for transitive `.py` and `.pyi` files
   whose readable action path differs from their `short_path`.
 - `config`: modeled Python environment and Pyrefly configuration passed through
-  the aspect.
+  the aspect, including target-local hint overrides.
 
 The shape is intentionally coarse-grained:
 
