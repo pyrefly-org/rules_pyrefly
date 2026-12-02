@@ -28,6 +28,6 @@ local_path_override(
 )
 
 pyrefly = use_extension("@rules_pyrefly//pyrefly:extensions.bzl", "pyrefly")
-pyrefly.toolchain(version = "1.2.0")
+pyrefly.toolchain(version = "1.5.1")
 use_repo(pyrefly, "pyrefly_toolchains")
 register_toolchains("@pyrefly_toolchains//:all")

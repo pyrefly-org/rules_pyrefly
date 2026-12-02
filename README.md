@@ -9,8 +9,10 @@ checking over `py_*` targets.
 run Pyrefly through a registered Bzlmod toolchain or through a direct
 `pyrefly_cli` executable override.
 
-Pyrefly `1.2.0` is the checked-in supported version and the first stable Pyrefly
-release that includes the experimental `bazel-check` command.
+Pyrefly `1.5.1` is the recommended version. The checked-in release metadata
+includes every stable Pyrefly release from `1.2.0` to `1.5.1`. Pyrefly `1.2.0`
+is the first stable release that includes the experimental `bazel-check`
+command.
 
 For more detail, see the [design](docs/design.md), [integration
 notes](docs/integration.md), and [user notes](docs/users.md).
@@ -23,7 +25,7 @@ Add the ruleset and register a Pyrefly toolchain in `MODULE.bazel`:
 bazel_dep(name = "rules_pyrefly", version = "<version>")
 
 pyrefly = use_extension("@rules_pyrefly//pyrefly:extensions.bzl", "pyrefly")
-pyrefly.toolchain(version = "1.2.0")
+pyrefly.toolchain(version = "1.5.1")
 use_repo(pyrefly, "pyrefly_toolchains")
 register_toolchains("@pyrefly_toolchains//:all")
 ```
