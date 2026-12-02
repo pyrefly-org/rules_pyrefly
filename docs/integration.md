@@ -160,8 +160,9 @@ string.
 
 The current implementation targets Bazel 8.x and 9.x with `rules_python` 1.7.0
 or newer. The `bazel-check` interface it depends on remains experimental in
-Pyrefly. Pyrefly `1.2.0` is the checked-in supported baseline and the first
-stable Pyrefly release that includes this interface.
+Pyrefly. Pyrefly `1.2.0` is the first stable Pyrefly release that includes this
+interface. The checked-in release metadata includes every stable release from
+`1.2.0` to `1.5.1`; the examples use `1.5.1`.
 
 The main v1 action path is implemented: target filtering, input JSON emission,
 Pyrefly invocation, action inputs, output groups, executable resolution, target
