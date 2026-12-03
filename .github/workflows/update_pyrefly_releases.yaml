@@ -1,0 +1,59 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Update Pyrefly releases
+
+# Adds every stable Pyrefly release newer than the newest checked-in version
+# and commits the change to main. A run with no new release changes nothing.
+
+on:
+  schedule:
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-pyrefly-releases
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add new Pyrefly releases
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/workflows/update_pyrefly_releases.py
+      - name: Commit to main
+        if: steps.update.outputs.versions != ''
+        env:
+          VERSIONS: ${{ steps.update.outputs.versions }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Add Pyrefly $VERSIONS"
+          git push origin HEAD:main
+      # A push made with GITHUB_TOKEN does not start CI, but a
+      # workflow_dispatch event sent with it does.
+      - name: Run CI on main
+        if: steps.update.outputs.versions != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
