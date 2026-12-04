@@ -105,4 +105,14 @@ PYREFLY_RELEASES = {
             "pyrefly-windows-x86_64.zip": "fd65c5e0d08144ce6860ae5396b69445e6d9775064103db33222ecec5b5cea38",
         },
     },
+    "1.5.2": {
+        "assets": {
+            "pyrefly-linux-arm64-musl.tar.gz": "1a83abf396b9109378a1884714bdd8c8be4136cae7c96ad3f714307023552a3d",
+            "pyrefly-linux-x86_64-musl.tar.gz": "899c002d068fdc7eea08ce8b376d842068636069dc8b9d5f0658290bbb800333",
+            "pyrefly-macos-arm64.tar.gz": "43052b41c9f4d3e13fd8b4750bb5cbe5cf2d232c90769d56eb427f3e0890379a",
+            "pyrefly-macos-x86_64.tar.gz": "e8d62e3eda36488d43f1a6007a13ba57dc36c7625d6749b9ea9e658b57508948",
+            "pyrefly-windows-arm64.zip": "7ae3076278bab6022329f2ead19ae3d37d2fe0b1a59d5295c0e427bb5bbcd47f",
+            "pyrefly-windows-x86_64.zip": "89a8816de74b3743d179b6ee903647a889de282484d418aa9775d5814fd1f47c",
+        },
+    },
 }
