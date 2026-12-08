@@ -29,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--pyrefly-version",
-        default=os.environ.get("PYREFLY_VERSION", "1.2.0"),
+        default=os.environ.get("PYREFLY_VERSION", "1.5.1"),
     )
     parser.add_argument(
         "--output-group",

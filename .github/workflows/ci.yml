@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,3 +60,5 @@ jobs:
           repository-cache: true
       - name: Test generated inputs and diagnostics
         run: python tests/verify_demo.py
+      - name: Test the real Pyrefly binary from the toolchain
+        run: python tests/verify_toolchain_resolution.py --output-group=pyrefly

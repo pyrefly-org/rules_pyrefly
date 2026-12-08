@@ -6,7 +6,7 @@ Bazel Python project.
 ## Getting Started
 
 - Add `rules_pyrefly` alongside the existing Python rules, then pin a Pyrefly
-  version explicitly. The current supported baseline is Pyrefly `1.2.0`.
+  version explicitly. The recommended version is Pyrefly `1.5.1`.
 - Define a separate `pyrefly_aspect` instead of replacing an existing
   `mypy_aspect` immediately. This makes it easy to compare results.
 - If the existing mypy aspect loads generated type dependencies, put the
