@@ -79,12 +79,12 @@ BUILD-file migration. It also matches how many Bazel projects already integrate
 type checkers.
 
 Configuration defaults remain aspect-level, while `aspect_hints` provide a
-target-local extension point. A matching Pyrefly hint can opt a target in,
-suppress it, or override its preset and diagnostic severities. Because
-`aspect_hints` is configurable, projects can use `select()` for policy such as
-checking a target only in a particular build configuration. The provider-based
-interface also lets other rule sets attach Pyrefly policy without adding
-Pyrefly-specific attributes to their rules.
+target-local extension point. A Pyrefly hint can supply tags that match an
+aspect's `opt_in_tags`, suppress checking, or override the preset and diagnostic
+severities. Projects can use `select()` on `aspect_hints` or on hint attributes
+to choose settings for a build configuration. The provider-based interface also
+lets other rule sets attach Pyrefly policy without adding Pyrefly-specific
+attributes to their rules.
 
 ### Check Owned Files, Import Dependencies
 

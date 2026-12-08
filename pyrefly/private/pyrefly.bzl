@@ -43,6 +43,7 @@ def _pyrefly_hint_info_init(
         *,
         error_severities = None,
         min_severity = None,
+        opt_in_tags = None,
         preset = None,
         suppress = False):
     error_severities = _validate_error_severities(error_severities)
@@ -52,6 +53,11 @@ def _pyrefly_hint_info_init(
     elif min_severity != None and min_severity not in _MIN_SEVERITIES:
         fail("min_severity must be empty or one of {}".format(_MIN_SEVERITIES))
 
+    if opt_in_tags == None:
+        opt_in_tags = []
+    if type(opt_in_tags) != "list" or any([type(tag) != "string" for tag in opt_in_tags]):
+        fail("opt_in_tags must be a list of strings")
+
     if preset == "":
         preset = None
     elif preset != None and type(preset) != "string":
@@ -59,14 +65,11 @@ def _pyrefly_hint_info_init(
 
     if type(suppress) != "bool":
         fail("suppress must be a bool")
-    if suppress and (error_severities or min_severity != None or preset != None):
-        fail(
-            "suppress cannot be combined with error_severities, min_severity, or preset",
-        )
 
     return {
         "error_severities": error_severities,
         "min_severity": min_severity,
+        "opt_in_tags": opt_in_tags,
         "preset": preset,
         "suppress": suppress,
     }
@@ -76,8 +79,9 @@ PyreflyHintInfo, _new_pyrefly_hint_info = provider(
     fields = {
         "error_severities": "Per-error-kind severity overrides.",
         "min_severity": "Minimum reported severity, or None to inherit.",
+        "opt_in_tags": "Tags this hint supplies for matching an aspect's opt-in tags.",
         "preset": "Pyrefly preset, or None to inherit.",
-        "suppress": "Whether checking is suppressed; mutually exclusive with configuration fields.",
+        "suppress": "Whether to skip checking the target.",
     },
     init = _pyrefly_hint_info_init,
 )
@@ -97,8 +101,10 @@ def _has_any(tags, rule_tags):
             return True
     return False
 
-def _opt_in(opt_in_tags, rule_tags):
-    return len(opt_in_tags) == 0 or _has_any(opt_in_tags, rule_tags)
+def _opt_in(opt_in_tags, rule_tags, hint):
+    if not opt_in_tags or _has_any(opt_in_tags, rule_tags):
+        return True
+    return hint != None and _has_any(opt_in_tags, hint.opt_in_tags)
 
 def _rule_tags(ctx):
     if hasattr(ctx.rule.attr, "tags"):
@@ -354,7 +360,7 @@ def _pyrefly_impl(target, ctx):
 
     if hint and hint.suppress:
         return []
-    if not hint and not _opt_in(ctx.attr._opt_in_tags, rule_tags):
+    if not _opt_in(ctx.attr._opt_in_tags, rule_tags, hint):
         return []
 
     if not _direct_sources(target) and not _direct_stubs(target):
@@ -403,6 +409,7 @@ def _pyrefly_hint_impl(ctx):
     return [PyreflyHintInfo(
         error_severities = ctx.attr.error_severities,
         min_severity = ctx.attr.min_severity,
+        opt_in_tags = ctx.attr.opt_in_tags,
         preset = ctx.attr.preset,
         suppress = ctx.attr.suppress,
     )]
@@ -416,12 +423,15 @@ pyrefly_hint = rule(
         "min_severity": attr.string(
             doc = "Minimum reported severity, or empty to inherit from the aspect.",
         ),
+        "opt_in_tags": attr.string_list(
+            doc = "Tags this hint supplies for matching an aspect's opt-in tags.",
+        ),
         "preset": attr.string(
             doc = "Pyrefly preset, or empty to inherit from the aspect.",
         ),
         "suppress": attr.bool(
             default = False,
-            doc = "Suppress checking; cannot be combined with the configuration attributes.",
+            doc = "Skip checking the target, regardless of its other Pyrefly settings.",
         ),
     },
     doc = "Define target-local Pyrefly policy for use in aspect_hints.",
@@ -448,7 +458,7 @@ def pyrefly(
         min_severity: Minimum diagnostic severity.
         error_severities: Optional per-error-kind severity overrides.
         suppression_tags: Optional tags that suppress checking.
-        opt_in_tags: Optional tags that enable opt-in checking.
+        opt_in_tags: Optional tags to match on a target or its Pyrefly hint.
         color: When to use colored Pyrefly output: "auto", "always", or "never".
 
     Returns:

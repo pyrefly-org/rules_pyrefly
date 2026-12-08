@@ -1,5 +1,5 @@
 {
-  "homepage": "https://github.com/facebook/rules_pyrefly",
+  "homepage": "https://github.com/pyrefly-org/rules_pyrefly",
   "maintainers": [
     {
       "email": "grievejia@meta.com",
@@ -9,6 +9,7 @@
     }
   ],
   "repository": [
+    "github:pyrefly-org/rules_pyrefly",
     "github:facebook/rules_pyrefly"
   ],
   "versions": [],

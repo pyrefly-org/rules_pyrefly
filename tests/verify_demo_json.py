@@ -98,7 +98,7 @@ def check_default(bazel_bin: Path, expected_import_all: bool) -> None:
     assert_equal(custom_hint["config"]["preset"], None, "custom hint preset")
     assert_equal(
         custom_hint["config"]["error_severities"],
-        {"bad-return": "warn"},
+        {"bad-assignment": "error", "bad-return": "warn"},
         "custom hint inherited error severities",
     )
 
@@ -158,12 +158,17 @@ def check_default(bazel_bin: Path, expected_import_all: bool) -> None:
     assert_equal(hint_configured["config"]["preset"], "strict", "hint preset")
     assert_equal(
         hint_configured["config"]["error_severities"],
-        {"bad-return": "warn", "missing-attribute": "info"},
+        {
+            "bad-assignment": "error",
+            "bad-return": "error",
+            "missing-attribute": "info",
+        },
         "hint error severities",
     )
 
     assert_absent(bazel_bin, "suppressed.pyrefly-input.json")
-    assert_absent(bazel_bin, "hint_suppressed.pyrefly-input.json")
+    # The enabled configuration can leave JSON for hint_suppressed in bazel-bin.
+    # check_hint_selection uses cquery to verify that Bazel skips it by default.
 
 
 def check_external_import_all(bazel_bin: Path, expected_import_all: bool) -> None:

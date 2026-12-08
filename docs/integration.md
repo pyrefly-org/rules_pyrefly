@@ -31,13 +31,13 @@ configuration. For targets in the root workspace, this validation happens
 before the suppression and opt-in policy is applied. External-repository
 targets are skipped without validating their hints.
 
-After validation, `suppression_tags` wins first. A matching hint with
-`suppress = True` also suppresses checking. Any other matching hint opts the
-target in, including when it has none of the configured `opt_in_tags`. With no
-opt-in tags or hints, all otherwise eligible Python targets are checked. A
-hint's nonempty preset and minimum severity override the aspect defaults, and
-its per-error severity entries merge over the aspect-level map. The initial tag
-policy was adapted from
+After validation, `suppression_tags` wins first. A hint with `suppress = True`
+also suppresses checking. When the aspect has nonempty `opt_in_tags`, a tag
+from that list must be present on the target or in the hint's `opt_in_tags`.
+With an empty aspect opt-in list, all otherwise eligible Python targets are
+checked. When a check runs, the hint's nonempty preset and minimum severity
+override the aspect defaults, and its per-error severity entries merge over the
+aspect-level map. The initial tag policy was adapted from
 [rules_mypy](https://github.com/bazel-contrib/rules_mypy).
 
 The check roots are the target-owned files from
