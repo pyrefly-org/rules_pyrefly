@@ -14,6 +14,8 @@ Bazel Python project.
 - Keep the same opt-out tags that the project already uses for type checking,
   such as `no-mypy` or `no-checks`, so generated or intentionally skipped
   targets stay skipped.
+- Use `pyrefly_hint` through `aspect_hints` when selection must use `select()` or
+  a target needs different preset or severity settings from the aspect defaults.
 
 ## Running Checks
 

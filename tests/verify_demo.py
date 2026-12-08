@@ -24,16 +24,21 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_ROOT = REPO_ROOT / "examples" / "demo"
 BAZEL = os.environ.get("BAZEL", "bazel")
 ASPECT = "--aspects=//:aspects_test.bzl%pyrefly_aspect"
+OPT_IN_ASPECT = "--aspects=//:aspects_test.bzl%pyrefly_opt_in_aspect"
+TRIAL_ASPECT = "--aspects=//:aspects_test.bzl%pyrefly_trial_aspect"
 RULES_PYTHON_IMPORT_ALL_FLAG = (
     "--@rules_python//python/config_settings:"
     "experimental_python_import_all_repositories"
 )
 
 GREEN_TARGETS = [
+    "//:custom_hint_checked",
     "//:demo_app",
     "//:demo_test",
     "//:generated_lib",
     "//:hello",
+    "//:hint_configured",
+    "//:hint_suppressed",
     "//:suppressed",
     "//:uses_generated",
     "//:with_imports",
@@ -41,20 +46,24 @@ GREEN_TARGETS = [
 ]
 
 EXPECTED_DEFAULT_INPUTS = [
+    "custom_hint_checked.pyrefly-input.json",
     "demo_app.pyrefly-input.json",
     "demo_test.pyrefly-input.json",
     "generated_lib.pyrefly-input.json",
     "hello.pyrefly-input.json",
+    "hint_configured.pyrefly-input.json",
     "uses_generated.pyrefly-input.json",
     "with_imports.pyrefly-input.json",
     "with_stub.pyrefly-input.json",
 ]
 
 EXPECTED_DEFAULT_DIAGNOSTICS = [
+    "custom_hint_checked.pyrefly-diagnostics.json",
     "demo_app.pyrefly-diagnostics.json",
     "demo_test.pyrefly-diagnostics.json",
     "generated_lib.pyrefly-diagnostics.json",
     "hello.pyrefly-diagnostics.json",
+    "hint_configured.pyrefly-diagnostics.json",
     "uses_generated.pyrefly-diagnostics.json",
     "with_imports.pyrefly-diagnostics.json",
     "with_stub.pyrefly-diagnostics.json",
@@ -83,18 +92,25 @@ def run_bazel(
     return result
 
 
-def bazel_bin() -> Path:
-    result = run_bazel("info", "bazel-bin", capture_output=True)
+def bazel_bin(*build_options: str) -> Path:
+    result = run_bazel("info", *build_options, "bazel-bin", capture_output=True)
     return Path(result.stdout.strip())
 
 
-def cquery_outputs(output_group: str, suffix: str) -> list[str]:
-    query = f"set({' '.join(GREEN_TARGETS)})"
+def cquery_outputs(
+    output_group: str,
+    suffix: str,
+    *build_options: str,
+    aspect: str = ASPECT,
+    targets: list[str] = GREEN_TARGETS,
+) -> list[str]:
+    query = f"set({' '.join(targets)})"
     result = run_bazel(
         "cquery",
         "--output=files",
-        ASPECT,
+        aspect,
         f"--output_groups=+{output_group}",
+        *build_options,
         query,
         capture_output=True,
     )
@@ -135,6 +151,83 @@ def import_all_repositories_flag(bazel_major: int, enabled: bool) -> str:
     return f"{RULES_PYTHON_IMPORT_ALL_FLAG}={value}"
 
 
+def check_hint_selection() -> None:
+    targets = [
+        "//:conditionally_checked",
+        "//:hello",
+        "//:hint_configured",
+        "//:hint_suppressed",
+        "//:suppressed",
+    ]
+    enable_hint = "--define=pyrefly_hint=enabled"
+    assert_outputs(
+        cquery_outputs(
+            "pyrefly_input",
+            ".pyrefly-input.json",
+            aspect=OPT_IN_ASPECT,
+            targets=targets,
+        ),
+        ["hello.pyrefly-input.json"],
+    )
+    assert_outputs(
+        cquery_outputs(
+            "pyrefly_input",
+            ".pyrefly-input.json",
+            enable_hint,
+            aspect=OPT_IN_ASPECT,
+            targets=targets,
+        ),
+        [
+            "conditionally_checked.pyrefly-input.json",
+            "hello.pyrefly-input.json",
+            "hint_suppressed.pyrefly-input.json",
+        ],
+    )
+    run_bazel(
+        "build",
+        OPT_IN_ASPECT,
+        "--output_groups=+pyrefly_input",
+        enable_hint,
+        "//:hint_suppressed",
+    )
+    hint_input = verify_demo_json.read_json(
+        bazel_bin(enable_hint), "hint_suppressed.pyrefly-input.json"
+    )
+    verify_demo_json.assert_equal(
+        hint_input["config"]["preset"],
+        "strict",
+        "conditional suppression hint preset",
+    )
+
+    assert_outputs(
+        cquery_outputs(
+            "pyrefly_input",
+            ".pyrefly-input.json",
+            enable_hint,
+            aspect=TRIAL_ASPECT,
+            targets=targets,
+        ),
+        ["hello.pyrefly-input.json"],
+    )
+
+    result = run_bazel(
+        "build",
+        ASPECT,
+        "--output_groups=+pyrefly_input",
+        "//:multiple_hints",
+        check=False,
+        capture_output=True,
+    )
+    if (
+        result.returncode == 0
+        or "has multiple Pyrefly aspect hints" not in result.stderr
+    ):
+        raise AssertionError(
+            "expected //:multiple_hints to fail with a multiple-hints error; "
+            f"got:\n{result.stderr}"
+        )
+
+
 def main() -> None:
     bazel_major = bazel_major_version()
 
@@ -149,6 +242,8 @@ def main() -> None:
         EXPECTED_DEFAULT_INPUTS,
     )
     verify_demo_json.check_default(bazel_bin(), expected_import_all=True)
+
+    check_hint_selection()
 
     run_bazel(
         "build",

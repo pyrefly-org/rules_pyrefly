@@ -78,7 +78,7 @@ The `pyrefly()` aspect factory accepts these options:
 | `min_severity` | `"error"` | Minimum reported severity: `"ignore"`, `"info"`, `"warn"`, or `"error"`. |
 | `error_severities` | `{}` | Per-error-kind severity overrides. |
 | `suppression_tags` | `["no-pyrefly"]` | Target tags that disable checking. |
-| `opt_in_tags` | `[]` | When nonempty, target tags that enable checking. |
+| `opt_in_tags` | `[]` | When nonempty, tags that enable checking when present on the target or its Pyrefly hint. |
 | `color` | `"always"` | Diagnostic color mode: `"auto"`, `"always"`, or `"never"`. |
 
 `error_severities` maps Pyrefly error-kind names to the same four severity
@@ -93,6 +93,63 @@ pyrefly_aspect = pyrefly(
     suppression_tags = ["no-pyrefly", "no-checks"],
 )
 ```
+
+### Target-local configuration
+
+Use `pyrefly_hint` in a target's `aspect_hints` to give the target local
+configuration or supply opt-in tags.
+
+```starlark
+load(
+    "@rules_pyrefly//pyrefly:pyrefly.bzl",
+    "pyrefly_hint",
+)
+
+pyrefly_hint(
+    name = "strict_pyrefly",
+    error_severities = {"bad-assignment": "error"},
+    min_severity = "warn",
+    preset = "strict",
+)
+
+py_library(
+    name = "library",
+    srcs = ["library.py"],
+    aspect_hints = [":strict_pyrefly"],
+)
+```
+
+The aspect skips a target if its tags match `suppression_tags` or its hint sets
+`suppress = True`. A shared hint can set a preset and use `select()` on
+`suppress` to skip checks on specific platforms. When a check runs, the hint's
+nonempty `preset` and `min_severity` replace the aspect defaults, and the hint's
+`error_severities` entries take precedence over the aspect-level entries.
+
+When an aspect has a nonempty `opt_in_tags` list, the target or its hint must
+supply a tag from that list. For example, an aspect created with
+`pyrefly(opt_in_tags = ["pyrefly"])` can check a target only in a given build
+configuration:
+
+```starlark
+pyrefly_hint(
+    name = "conditional_pyrefly",
+    opt_in_tags = select({
+        "//tools:enable_pyrefly": ["pyrefly"],
+        "//conditions:default": [],
+    }),
+)
+
+py_library(
+    name = "library",
+    srcs = ["library.py"],
+    aspect_hints = [":conditional_pyrefly"],
+)
+```
+
+You can also use `select()` on `aspect_hints` to choose which hint to attach.
+Attach at most one hint providing `PyreflyHintInfo` to a target. Other aspect
+hints are ignored. Advanced integrations may load `PyreflyHintInfo` directly
+and return it from a custom lightweight hint rule.
 
 Use `pyrefly_cli` when testing a local or otherwise preinstalled Pyrefly binary:
 

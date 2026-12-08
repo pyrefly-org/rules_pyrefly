@@ -78,15 +78,13 @@ apply Pyrefly to existing `py_*` targets with `.bazelrc` configuration and no
 BUILD-file migration. It also matches how many Bazel projects already integrate
 type checkers.
 
-The tradeoff is that configuration is mostly aspect-level rather than
-target-level. That is a deliberate v1 simplification. Projects can use tags for
-broad opt-in/opt-out behavior, and more granular policy can be added later if
-real usage shows the need.
-
-If users need configuration-sensitive policy later, such as checking a target on
-one platform but skipping it on another, plain tags may not be expressive
-enough. `aspect_hints` could be a better extension point because they can point
-to labels that carry structured policy for the aspect to inspect.
+Configuration defaults remain aspect-level, while `aspect_hints` provide a
+target-local extension point. A Pyrefly hint can supply tags that match an
+aspect's `opt_in_tags`, suppress checking, or override the preset and diagnostic
+severities. Projects can use `select()` on `aspect_hints` or on hint attributes
+to choose settings for a build configuration. The provider-based interface also
+lets other rule sets attach Pyrefly policy without adding Pyrefly-specific
+attributes to their rules.
 
 ### Check Owned Files, Import Dependencies
 
@@ -182,11 +180,13 @@ escape hatch.
 
 ## Public Shape
 
-Users configure `rules_pyrefly` in two places:
+Users configure `rules_pyrefly` in three places:
 
 - A Bzlmod extension tag selects the Pyrefly binary version and optional release
   asset checksums.
 - An aspect factory configures the checking policy for a build.
+- Target-local `aspect_hints` opt targets in, suppress them, or override preset
+  and severity settings.
 
 The aspect factory exposes only Bazel-relevant knobs:
 
@@ -214,9 +214,6 @@ The detailed contract tests for the Bazel/Pyrefly boundary are tracked in
 These areas are intentionally left for later versions unless early users show
 they are needed sooner:
 
-- Per-target severity overrides.
-- Structured or configuration-sensitive target policy, possibly through
-  `aspect_hints`.
 - First-class gradual Pyrefly version rollout.
 - Cross-target Pyrefly cache propagation.
 - Exact `py.typed` package-data modeling.

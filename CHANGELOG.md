@@ -4,6 +4,11 @@ All notable user-facing changes to `rules_pyrefly` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Add target-local opt-in, suppression, preset, and severity configuration
+  through `aspect_hints` ([#2](https://github.com/pyrefly-org/rules_pyrefly/pull/2)).
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
