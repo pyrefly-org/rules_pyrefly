@@ -6,6 +6,7 @@ All notable user-facing changes to `rules_pyrefly` are documented in this file.
 
 ### Added
 
+- Checked-in release metadata for Pyrefly 1.5.3.
 - Add target-local opt-in, suppression, preset, and severity configuration
   through `aspect_hints` ([#2](https://github.com/pyrefly-org/rules_pyrefly/pull/2)).
 
