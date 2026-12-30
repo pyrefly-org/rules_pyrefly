@@ -16,6 +16,7 @@ Bazel Python project.
   targets stay skipped.
 - Use `pyrefly_hint` through `aspect_hints` when selection must use `select()` or
   a target needs different preset or severity settings from the aspect defaults.
+  It is newer than the 0.2.0 release.
 
 ## Running Checks
 

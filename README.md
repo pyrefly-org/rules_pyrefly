@@ -35,7 +35,9 @@ release metadata or be supplied with explicit release asset checksums. Use
 `base_url` with checksums for forks, mirrors, or prereleases outside the default
 Pyrefly GitHub release location.
 
-Define an aspect in a project-local `.bzl` file:
+Define an aspect in a project-local `.bzl` file, for example
+`tools/aspects.bzl`. The file must be in a package, so `tools` needs a
+`BUILD.bazel` file (an empty one is enough):
 
 ```starlark
 load("@rules_pyrefly//pyrefly:pyrefly.bzl", "pyrefly")
@@ -97,7 +99,8 @@ pyrefly_aspect = pyrefly(
 ### Target-local configuration
 
 Use `pyrefly_hint` in a target's `aspect_hints` to give the target local
-configuration or supply opt-in tags.
+configuration or supply opt-in tags. `pyrefly_hint` and `PyreflyHintInfo` are
+newer than the 0.2.0 release, so this needs a later release.
 
 ```starlark
 load(
